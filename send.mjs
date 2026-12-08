@@ -23,6 +23,9 @@ const TIMEOUT_MS = 1500
  *   privacy  ARENA_PRIVACY 'names' (default) sends repo/branch names; 'hashed' sends a short
  *                          hash instead, for client work whose names should not leave the machine
  *   enabled  ARENA_ENABLED '0' turns every hook into a no-op without uninstalling anything
+ *   whereabouts ARENA_WHEREABOUTS '0' stops noting which terminal each session runs in (kept
+ *            on this machine only, for the focus helper)
+ *   focusPort ARENA_FOCUS_PORT  port of the optional focus helper, default 4748
  */
 export function loadConfig() {
   let file = {}
@@ -39,6 +42,8 @@ export function loadConfig() {
     team: env.ARENA_TEAM || file.team || '',
     privacy: env.ARENA_PRIVACY || file.privacy || 'names',
     enabled: (env.ARENA_ENABLED ?? String(file.enabled ?? '1')) !== '0',
+    whereabouts: (env.ARENA_WHEREABOUTS ?? String(file.whereabouts ?? '1')) !== '0',
+    focusPort: Number(env.ARENA_FOCUS_PORT || file.focusPort || 4748),
   }
 }
 

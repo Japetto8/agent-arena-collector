@@ -91,6 +91,31 @@ session id, the repo folder name and branch, and things like `{ category: "test"
 The tests enforce this: `test/collector.test.mjs` feeds payloads containing secrets through
 every normalizer and fails if any of them come out the other side.
 
+## Jump to an agent's terminal (optional)
+
+Click a hero in the arena and its terminal comes to the front. This needs a small helper on your
+machine, because a web page cannot reach your windows:
+
+```bash
+node focus.mjs           # leave it running; the arena shows a "go to terminal" button once it sees it
+node focus.mjs --list    # the sessions it knows and how it would focus each
+```
+
+How it works: when a session starts or gets a prompt, the hook notes which terminal it runs in
+(tmux pane, terminal app, tty, folder) in `~/.agent-arena/whereabouts.json`, on this machine
+only. Nothing about your windows or paths is ever sent to the arena. The helper listens on
+`127.0.0.1:4748`, answers only pages from your arena's address (`url` in your config, plus
+`ARENA_FOCUS_ORIGINS`), and can only focus a terminal it already knows.
+
+| Terminal | How | Status |
+|---|---|---|
+| tmux (any OS) | selects the window and pane | tested |
+| iTerm2, Terminal.app (macOS) | AppleScript; macOS asks once to allow automation | not yet run on a Mac |
+| WezTerm, kitty | their CLIs (`kitty` needs `allow_remote_control`) | not yet run |
+| VS Code | brings the window for the folder forward | not yet run |
+
+Turn the note-taking off with `ARENA_WHEREABOUTS=0`.
+
 ## The protocol
 
 Everything this collector sends is a protocol-v1 event, defined in full in

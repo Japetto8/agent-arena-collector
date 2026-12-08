@@ -5,7 +5,6 @@
 //   Codex hooks:  node arena-hook.mjs codex-hooks        (payload on stdin)
 //   Codex notify: node arena-hook.mjs codex '<json>'     (payload as the last argument)
 //   Cursor:       node arena-hook.mjs cursor             (payload on stdin)
-//   Codex notify: node arena-hook.mjs codex '<json>'     (payload as the last argument)
 //
 // Contract with the harness: exit 0, print nothing, never take long. Whatever goes wrong
 // here — no server, bad JSON, a full disk — the agent must not notice.
@@ -14,6 +13,7 @@ import { readFileSync, statSync, appendFileSync } from 'node:fs'
 import { dirname, join, basename, resolve, isAbsolute } from 'node:path'
 import { NORMALIZERS } from './normalize.mjs'
 import { loadConfig, send, redactName } from './send.mjs'
+import { rememberSession, describeTerminal } from './whereabouts.mjs'
 
 const STDIN_TIMEOUT_MS = 1000
 
@@ -90,6 +90,12 @@ export async function main(argv = process.argv.slice(2)) {
   if (process.env.ARENA_DEBUG_LOG) {
     // What would be sent, never the raw payload: safe to paste into a bug report.
     try { appendFileSync(process.env.ARENA_DEBUG_LOG, events.map((e) => JSON.stringify({ hook: payload.hook_event_name, ...e })).join('\n') + '\n') } catch {}
+  }
+  // Note, on this machine only, which terminal the session runs in, so the optional focus
+  // helper can bring it forward. Only when a session starts or gets a prompt: cheap enough.
+  const first = events[0]
+  if (first && config.whereabouts !== false && events.some((e) => e.type === 'session.start' || e.type === 'prompt')) {
+    rememberSession(`${first.harness}:${first.session}`, { ...describeTerminal(), cwd, harness: first.harness })
   }
   if (events.length) await send(events, config)
 }
