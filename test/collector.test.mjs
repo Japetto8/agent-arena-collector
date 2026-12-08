@@ -105,6 +105,15 @@ test('cursor: after-hooks and stop map to events', () => {
   assert.equal(sh.data.ok, false)
   assert.deepEqual(fromCursor({ ...base, hook_event_name: 'stop', status: 'error' }, ctx).map((e) => e.type), ['error', 'turn.end'])
   assert.deepEqual(fromCursor({ ...base, hook_event_name: 'beforeShellExecution' }, ctx), [])
+  // Shapes from Cursor's documented payloads (see normalize.mjs).
+  const doc = { conversation_id: 'c1', generation_id: 'g1', model: 'm', workspace_roots: ['/work/repo'], user_email: 'dev@example.com', transcript_path: null }
+  assert.equal(fromCursor({ ...doc, hook_event_name: 'sessionStart', session_id: 'c1', is_background_agent: false, composer_mode: 'agent' }, ctx)[0].type, 'session.start')
+  assert.deepEqual(fromCursor({ ...doc, hook_event_name: 'sessionEnd', reason: 'user_close' }, ctx)[0].data.reason, 'user_close')
+  const fail = fromCursor({ ...doc, hook_event_name: 'afterShellExecution', command: 'cargo test', output: 'test result: ok', duration: 1500, exit_code: 101 }, ctx)[0]
+  assert.equal(fail.data.category, 'test')
+  assert.equal(fail.data.ok, false, 'the exit code wins over hopeful output')
+  assert.deepEqual(fromCursor({ ...doc, hook_event_name: 'stop', status: 'aborted', loop_count: 0 }, ctx).map((e) => e.type), ['turn.end'])
+  assert.ok(!JSON.stringify(fromCursor({ ...doc, hook_event_name: 'sessionStart' }, ctx)).includes('example.com'), 'never the email')
   assert.ok(!JSON.stringify(fromCursor({ ...base, hook_event_name: 'afterFileEdit', file_path: '/w/arena/secret.ts' }, ctx)).includes('secret'))
 })
 
@@ -219,7 +228,7 @@ test('setup: cursor hooks merge with the user\'s own and are idempotent', async 
   const { cursorHooksEdit } = await import('../setup.mjs')
   const mine = { version: 1, hooks: { stop: [{ command: 'say done' }] } }
   const r = cursorHooksEdit(mine, '/n', '/x/arena-hook.mjs')
-  assert.equal(r.added, 4)
+  assert.equal(r.added, 6)
   assert.equal(r.json.hooks.stop.length, 2)
   assert.equal(r.json.hooks.stop[0].command, 'say done')
   assert.equal(mine.hooks.stop.length, 1, 'input untouched')

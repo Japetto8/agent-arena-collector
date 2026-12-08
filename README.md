@@ -11,7 +11,7 @@ it does before you install it. It has no dependencies; Node 22 or later is all i
 |---|---|---|
 | Claude Code | plugin (async hooks) | tested end to end against a real Claude Code session |
 | Codex | `~/.codex/hooks.json` lifecycle hooks; `notify` or a session-file watcher for older versions | checked against Codex's source, not yet run against a live install |
-| Cursor | `~/.cursor/hooks.json` after-hooks | unverified against current Cursor |
+| Cursor | `~/.cursor/hooks.json`: session start/end, after-hooks, stop | checked against Cursor's own hooks example and documented payloads; not yet run inside Cursor itself |
 
 ## Connect your agents
 
@@ -60,7 +60,7 @@ node codex-watch.mjs                  # or: tail ~/.codex/sessions, no config
 node setup.mjs cursor --write  # merges hooks into ~/.cursor/hooks.json
 ```
 
-Only *after* hooks and `stop` are installed. Cursor's *before* hooks are permission gates, and an
+Only observing hooks are installed: `sessionStart`, `sessionEnd`, the *after* hooks and `stop`. Cursor's *before* hooks are permission gates, and an
 observer has no business answering one.
 
 ### Who you are, and where the arena is

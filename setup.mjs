@@ -73,7 +73,7 @@ export function codexHooksEdit(json, node = NODE, hook = HOOK) {
   return { added, json: cfg }
 }
 
-const CURSOR_EVENTS = ['afterFileEdit', 'afterShellExecution', 'afterMCPExecution', 'stop']
+const CURSOR_EVENTS = ['sessionStart', 'sessionEnd', 'afterFileEdit', 'afterShellExecution', 'afterMCPExecution', 'stop']
 
 /** Cursor: merge our command into each event's list, leaving the user's own hooks alone. */
 export function cursorHooksEdit(json, node = NODE, hook = HOOK) {

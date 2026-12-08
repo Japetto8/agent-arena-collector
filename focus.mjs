@@ -80,6 +80,7 @@ export function plansFor(w, platform = process.platform) {
   else if (platform === 'darwin' && w.app === 'Apple_Terminal' && w.tty) plans.push(['Terminal', 'osascript', ['-e', TERMINAL_APP, w.tty]])
   else if (w.wezterm) plans.push(['WezTerm', 'wezterm', ['cli', 'activate-pane', '--pane-id', String(w.wezterm)]])
   else if (w.kitty) plans.push(['kitty', 'kitty', ['@', 'focus-window', '--match', `id:${w.kitty}`]])
+  else if (w.harness === 'cursor' && w.cwd) plans.push(['Cursor', 'cursor', [w.cwd]]) // its CLI brings the folder's window forward
   else if (w.app === 'vscode' && w.cwd) plans.push(['VS Code', 'code', [w.cwd]])
   // tmux inside a terminal app on macOS: also bring that app forward.
   if (platform === 'darwin' && w.tmuxPane) {

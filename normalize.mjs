@@ -128,9 +128,15 @@ export function fromCodexNotify(p, ctx) {
 
 // ---------------------------------------------------------------------------------------------
 // Cursor — agent hooks in ~/.cursor/hooks.json (or .cursor/hooks.json in a project).
-// stdin JSON: conversation_id, generation_id, hook_event_name, workspace_roots, + per-event.
-// Only "after" hooks and `stop` are installed: a "before" hook is a permission gate, and an
-// observer has no business answering one.
+// stdin JSON: conversation_id (= session_id), generation_id, hook_event_name, workspace_roots,
+// + per-event: afterShellExecution has command, output, duration, exit_code; afterFileEdit has
+// file_path, edits; stop has status completed | aborted | error; sessionEnd has reason.
+// Checked against Cursor's own hooks example (github.com/cursor/cookbook, hooks/) and the
+// payload fixtures Warp's Cursor-compatible hook runner encodes from Cursor's reference.
+// Only observing hooks are installed: sessionStart/End, the "after" hooks and `stop`. Those
+// fail open and need no answer. The "before" hooks, subagentStart and preToolUse are
+// permission gates, and an observer has no business answering one. Every payload also carries
+// user_email and the model; neither is read.
 
 export function fromCursor(p, ctx) {
   if (!p || typeof p !== 'object') return []
@@ -138,6 +144,10 @@ export function fromCursor(p, ctx) {
   const b = base('cursor', p.conversation_id, cwd, ctx)
   if (!b.session) return []
   switch (p.hook_event_name) {
+    case 'sessionStart':
+      return [ev(b, 'session.start', { reason: p.is_background_agent ? 'background' : '' })]
+    case 'sessionEnd':
+      return [ev(b, 'session.end', { reason: p.reason || '' })]
     case 'afterFileEdit':
       return [ev(b, 'tool.end', { tool: 'edit', category: 'edit', ok: true })]
     case 'afterShellExecution': {
@@ -151,6 +161,7 @@ export function fromCursor(p, ctx) {
       return [ev(b, 'tool.end', { tool: 'response', category: 'tool', ok: true })]
     case 'stop':
       if (p.status === 'error') return [ev(b, 'error', { reason: 'agent' }), ev(b, 'turn.end')]
+      // aborted: the person stopped it, so they already know; the turn is simply over.
       return [ev(b, 'turn.end')]
     default:
       return []
