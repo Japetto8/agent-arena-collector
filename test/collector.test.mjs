@@ -226,3 +226,21 @@ test('setup: cursor hooks merge with the user\'s own and are idempotent', async 
   assert.equal(cursorHooksEdit(r.json, '/n', '/x/arena-hook.mjs').added, 0)
   assert.equal(r.json.hooks.beforeShellExecution, undefined, 'never a permission gate')
 })
+
+test('status: finds which harnesses are hooked up on this machine', async () => {
+  const { localHarnesses } = await import('../setup.mjs')
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const home = mkdtempSync(join(tmpdir(), 'home-'))
+  try {
+    assert.deepEqual(localHarnesses(home, '/x/arena-hook.mjs', {}), { 'claude-code': '', codex: '', cursor: '' })
+    mkdirSync(join(home, '.claude')); mkdirSync(join(home, '.codex')); mkdirSync(join(home, '.cursor'))
+    writeFileSync(join(home, '.claude', 'settings.json'), JSON.stringify({ enabledPlugins: { 'agent-arena@agent-arena': true } }))
+    writeFileSync(join(home, '.codex', 'config.toml'), 'notify = ["node", "/x/arena-hook.mjs", "codex"]\n')
+    writeFileSync(join(home, '.cursor', 'hooks.json'), JSON.stringify({ hooks: { stop: [{ command: 'node /y/other.mjs' }] } }))
+    assert.deepEqual(localHarnesses(home, '/x/arena-hook.mjs', {}), { 'claude-code': 'plugin enabled', codex: 'notify', cursor: '' })
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
+})

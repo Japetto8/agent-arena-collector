@@ -92,6 +92,29 @@ export function cursorHooksEdit(json, node = NODE, hook = HOOK) {
   return { added, json: cfg }
 }
 
+/** Which harnesses are hooked up on this machine. Pure on `home`, so tested. */
+export function localHarnesses(home = homedir(), hook = HOOK, env = process.env) {
+  const read = (f) => { try { return readFileSync(f, 'utf8') } catch { return '' } }
+  const codexHome = env.CODEX_HOME || join(home, '.codex')
+  const claude = (() => {
+    try {
+      const plugins = JSON.parse(read(join(home, '.claude', 'settings.json')) || '{}').enabledPlugins ?? {}
+      return Object.entries(plugins).some(([k, on]) => k.startsWith('agent-arena@') && on) ? 'plugin enabled' : ''
+    } catch { return '' }
+  })()
+  const codex = read(join(codexHome, 'hooks.json')).includes(hook) ? 'hooks.json' : read(join(codexHome, 'config.toml')).includes(hook) ? 'notify' : ''
+  const cursor = read(join(home, '.cursor', 'hooks.json')).includes(hook) ? 'hooks.json' : ''
+  return { 'claude-code': claude, codex, cursor }
+}
+
+const SETUP_HINT = { 'claude-code': 'node setup.mjs claude', codex: 'node setup.mjs codex --write', cursor: 'node setup.mjs cursor --write' }
+const LABEL = { 'claude-code': 'Claude Code', codex: 'Codex', cursor: 'Cursor' }
+
+function ago(ms) {
+  const m = Math.round(ms / 60_000)
+  return m < 1 ? 'just now' : m < 60 ? `${m}m ago` : m < 48 * 60 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`
+}
+
 async function main() {
   switch (cmd) {
     case 'config': {
@@ -110,12 +133,26 @@ async function main() {
       console.log(`Arena:   ${c.url}`)
       console.log(`You:     ${c.user}${c.team ? ` (team ${c.team})` : ''}`)
       console.log(`Privacy: ${c.privacy}${c.enabled ? '' : '  — DISABLED (ARENA_ENABLED=0)'}`)
+      let me = null
       try {
         const res = await fetch(`${c.url}/api/health`, { signal: AbortSignal.timeout(2000) })
         const h = await res.json()
-        console.log(`Server:  reachable — ${h.events} events stored`)
+        console.log(`Server:  reachable${h.events != null ? ` — ${h.events} events stored` : ''}`)
+        const r = await fetch(`${c.url}/api/me?user=${encodeURIComponent(c.user)}`, { headers: c.token ? { authorization: `Bearer ${c.token}` } : {}, signal: AbortSignal.timeout(2000) })
+        if (r.status === 401) console.log('Token:   REFUSED by the arena. Ask its admin for a fresh invite.')
+        else if (r.ok) me = await r.json()
       } catch {
         console.log('Server:  NOT reachable. Start it with `npm start` in the agent-arena folder, or check the url.')
+      }
+      if (me?.ownToken && me.user !== c.user) console.log(`         (the arena knows your token as ${me.user})`)
+      console.log('')
+      const local = localHarnesses()
+      for (const h of Object.keys(LABEL)) {
+        const seen = me?.harnesses?.[h]
+        const here = local[h] ? `set up (${local[h]})` : h === 'claude-code' ? 'plugin not found in ~/.claude/settings.json' : 'not set up'
+        const there = seen ? `last heard ${ago(me.now - seen.lastSeenAt)} · ${seen.name}, level ${seen.level}` : me ? 'nothing received yet' : ''
+        console.log(`${LABEL[h].padEnd(12)} ${here}${there ? ` · ${there}` : ''}`)
+        if (!local[h] && !seen) console.log(`${''.padEnd(12)} → ${SETUP_HINT[h]}`)
       }
       break
     }

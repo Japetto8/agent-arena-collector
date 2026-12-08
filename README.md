@@ -67,7 +67,7 @@ observer has no business answering one.
 
 ```bash
 node setup.mjs config --url http://127.0.0.1:4747 --user ada --team platform
-node setup.mjs status          # checks the server is reachable
+node setup.mjs status          # the server, your token, and each harness: set up here? heard from?
 ```
 
 Everything can also be set with environment variables: `ARENA_URL`, `ARENA_USER`, `ARENA_TEAM`,
