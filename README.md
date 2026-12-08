@@ -73,6 +73,20 @@ node setup.mjs status          # checks the server is reachable
 Everything can also be set with environment variables: `ARENA_URL`, `ARENA_USER`, `ARENA_TEAM`,
 `ARENA_TOKEN`, `ARENA_PRIVACY`, and `ARENA_ENABLED=0` to pause without uninstalling.
 
+## Nudges on your phone
+
+Get a notification when one of your agents has been waiting on you for a while:
+
+```bash
+node setup.mjs nudge https://ntfy.sh/<a-hard-to-guess-topic>   # --after 90 to change the 2-minute wait
+node setup.mjs nudge --test    # send one now
+node setup.mjs nudge --off
+```
+
+Subscribe to the same topic in the free [ntfy](https://ntfy.sh) app. Slack, Teams and Discord
+webhook URLs work too. The setting lives on the arena server against your token (so it needs one),
+and messages carry the hero, harness and repo only.
+
 ## Privacy: what leaves your machine
 
 **Names and verdicts, never content.** An event carries your arena username, the harness, a

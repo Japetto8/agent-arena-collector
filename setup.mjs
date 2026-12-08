@@ -7,6 +7,8 @@
 //   node setup.mjs codex  [--write]    # add lifecycle hooks to ~/.codex/hooks.json
 //   node setup.mjs codex-notify [--write]  # older Codex: the notify hook in config.toml
 //   node setup.mjs cursor [--write]    # add hooks to ~/.cursor/hooks.json
+//   node setup.mjs nudge <url> [--after 120]   # hear on your phone when an agent waits on you
+//   node setup.mjs nudge [--test|--off]        # show, test or turn off your nudge
 //
 // Without --write, the codex and cursor commands only print what they would change. With it,
 // the original file is copied to <file>.bak-agent-arena first.
@@ -190,8 +192,32 @@ Or, to try it without installing, start Claude Code with:
       console.log(`Added ${r.added} hooks to ${file}. Restart Cursor to pick them up.`)
       break
     }
+    case 'nudge': {
+      // Stored on the arena server against your token, so it works whichever machine you are at.
+      const c = loadConfig()
+      if (!c.token) { console.log('Nudges need your own token: ask the arena admin for an invite.'); process.exitCode = 1; break }
+      const url = rest.find((a) => !a.startsWith('--') && a !== flags.after)
+      const [method, body] = flags.off ? ['DELETE'] : flags.test ? ['POST', { test: true }] : url ? ['POST', { url, afterSeconds: Number(flags.after) || 120 }] : ['GET']
+      try {
+        const res = await fetch(`${c.url}/api/me/nudge`, {
+          method,
+          headers: { authorization: `Bearer ${c.token}`, 'content-type': 'application/json' },
+          body: body ? JSON.stringify(body) : undefined,
+          signal: AbortSignal.timeout(8000),
+        })
+        const r = await res.json().catch(() => ({}))
+        if (!res.ok) { console.log(`The arena said: ${r.error || res.status}`); process.exitCode = 1; break }
+        if (flags.test) console.log('Sent a test nudge. Did it arrive?')
+        else if (r.nudge) console.log(`Nudges for ${r.user} go to ${r.nudge.url} after an agent has waited ${r.nudge.afterSeconds}s.`)
+        else console.log(`No nudges set for ${r.user}. For your phone, install the ntfy app, subscribe to a hard-to-guess topic, then:\n  node setup.mjs nudge https://ntfy.sh/<that-topic>`)
+      } catch {
+        console.log(`Could not reach ${c.url}.`)
+        process.exitCode = 1
+      }
+      break
+    }
     default:
-      console.log('Usage: node setup.mjs [status|config|claude|codex|codex-notify|cursor] — see the top of this file.')
+      console.log('Usage: node setup.mjs [status|config|claude|codex|codex-notify|cursor|nudge] — see the top of this file.')
       process.exitCode = 1
   }
 }
