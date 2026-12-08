@@ -20,6 +20,8 @@ test('plans: tmux first, then the terminal app; nothing for an unknown terminal'
   assert.deepEqual(plansFor({ app: 'Apple_Terminal', tty: '/dev/ttys004' }, 'linux'), [])
   assert.deepEqual(plansFor({ app: 'vscode', cwd: '/w/shop' }, 'linux')[0], ['VS Code', 'code', ['/w/shop']])
   assert.deepEqual(plansFor({}, 'linux'), [])
+  // tmux inside iTerm on a Mac: tmux reports itself, the bundle id still names the app.
+  assert.deepEqual(plansFor({ tmuxPane: '%1', app: 'tmux', bundle: 'com.googlecode.iterm2' }, 'darwin').at(-1), ['app', 'open', ['-b', 'com.googlecode.iterm2']])
 })
 
 test('real tmux: the hook notes its pane, and focus brings that pane back', { skip: !hasTmux && 'tmux not installed' }, async () => {

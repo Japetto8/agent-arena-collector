@@ -25,6 +25,8 @@ export function describeTerminal(env = process.env, ppid = process.ppid) {
     w.tmuxSocket = env.TMUX.split(',')[0] // the server socket, for `tmux -S`
   }
   if (env.TERM_PROGRAM) w.app = env.TERM_PROGRAM // iTerm.app, Apple_Terminal, vscode, WezTerm, ...
+  // Inside tmux, TERM_PROGRAM says "tmux"; macOS still passes the outer app's bundle id.
+  if (env.__CFBundleIdentifier) w.bundle = env.__CFBundleIdentifier
   if (env.ITERM_SESSION_ID) w.iterm = env.ITERM_SESSION_ID.split(':').pop() // its session's unique id
   if (env.WEZTERM_PANE) w.wezterm = env.WEZTERM_PANE
   if (env.KITTY_WINDOW_ID) w.kitty = env.KITTY_WINDOW_ID

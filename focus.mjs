@@ -82,7 +82,10 @@ export function plansFor(w, platform = process.platform) {
   else if (w.kitty) plans.push(['kitty', 'kitty', ['@', 'focus-window', '--match', `id:${w.kitty}`]])
   else if (w.app === 'vscode' && w.cwd) plans.push(['VS Code', 'code', [w.cwd]])
   // tmux inside a terminal app on macOS: also bring that app forward.
-  if (platform === 'darwin' && w.tmuxPane && MAC_APPS[w.app]) plans.push(['app', 'open', ['-a', MAC_APPS[w.app]]])
+  if (platform === 'darwin' && w.tmuxPane) {
+    if (w.bundle) plans.push(['app', 'open', ['-b', w.bundle]])
+    else if (MAC_APPS[w.app]) plans.push(['app', 'open', ['-a', MAC_APPS[w.app]]])
+  }
   return plans
 }
 
