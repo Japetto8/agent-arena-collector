@@ -1,0 +1,12 @@
+{
+  "name": "agent-arena",
+  "owner": { "name": "Agent Arena" },
+  "description": "Agent Arena: your coding-agent sessions as heroes that level up and compete.",
+  "plugins": [
+    {
+      "name": "agent-arena",
+      "source": "./",
+      "description": "Forwards Claude Code activity (metadata only, never content) to your arena."
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "agent-arena",
+  "version": "0.1.0",
+  "description": "Sends what your Claude Code sessions are doing (never what they say) to an Agent Arena, where each session is an animated hero that levels up.",
+  "author": { "name": "Agent Arena" },
+  "keywords": ["game", "dashboard", "observability", "hooks"]
+}

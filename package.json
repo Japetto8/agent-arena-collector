@@ -1,0 +1,12 @@
+{
+  "name": "agent-arena-collector",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Sends what your coding agents are doing (never what they say) to an Agent Arena. Claude Code plugin, Codex hooks, Cursor hooks.",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "bin": { "agent-arena": "./setup.mjs" },
+  "scripts": {
+    "test": "node --no-warnings --test \"test/**/*.test.mjs\""
+  }
+}
