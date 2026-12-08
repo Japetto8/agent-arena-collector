@@ -84,7 +84,7 @@ node setup.mjs nudge --off
 ```
 
 Subscribe to the same topic in the free [ntfy](https://ntfy.sh) app. Slack, Teams and Discord
-webhook URLs work too. The setting lives on the arena server against your token (so it needs one),
+webhook URLs work too. The setting lives on the arena server against your token (on a solo arena, which only your machine can reach, your name is enough),
 and messages carry the hero, harness and repo only.
 
 ## Privacy: what leaves your machine
